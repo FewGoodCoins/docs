@@ -158,26 +158,44 @@ is released; the existing production response does not yet include it.
 
 | Field | Meaning |
 | --- | --- |
-| `liquidation.status` / `statusBasis` | `recorded_liquidated` or `recorded_shutdown`, from the 01Resolved launch record; not independent execution or legal-dissolution confirmation |
+| `liquidation.status` / `statusBasis` | `recorded_liquidated` or `recorded_shutdown`, from the 01Resolved launch record; distinct from execution and legal dissolution |
 | `liquidation.dateEnded` | Recorded project end date, distinct from ICO close or redemption opening |
-| `liquidation.executionStatus` | `unconfirmed` until independent execution evidence has been reviewed |
-| `liquidation.finalRate` | `status`, nullable decimal-string `amount`, `quoteMint`, `perBaseToken`, source and missing-evidence reason. Missing is not zero |
-| `liquidation.referenceRates[]` | Decimal-string quote-token amount per one whole base token, source URL and kind: `reported_final_rounded`, `proposal_reference` or `offer_cap` |
-| `liquidation.evidenceCoverage` | `reviewed_sources_final_rate_unconfirmed` or `unreviewed` |
-| `liquidation.evidenceReviewedAt` / `sourceUrls` | Dated source review and links; this is a reviewed register, not a live upstream feed |
-| `liquidation.redemptionAccount` | Nullable observed `liquidation`/`migration` account pointer, source and observation time. A migration does not confirm a USDC payout |
-| `liquidation.note` | Project-specific evidence limitation |
+| `liquidation.executionStatus` | `redemption_observed_onchain`, `redemption_account_verified` or `unconfirmed`, according to retained evidence |
+| `liquidation.finalRate` | `status`, nullable decimal-string `amount`, `quoteMint`, `perBaseToken`, source, reason and `exactRatio` with raw-unit numerator/denominator and mint decimals |
+| `liquidation.referenceRates[]` | Separate rounded public displays, proposal reference rates and offer caps, with their source URLs |
+| `liquidation.evidenceCoverage` | `onchain_terms_verified`, `reviewed_sources_final_rate_unconfirmed` or `unreviewed` |
+| `liquidation.evidenceReviewedAt` / `sourceUrls` | Dated review and source links |
+| `liquidation.redemptionAccount` | Upstream account pointer and observation time; the pointer alone does not confirm payout terms |
+| `liquidation.redemptionTerms` | Verified mechanism, program/account/hash, finalized slot, observation time, source code, decimals, quote vault, outstanding base, optional current quote, wallet-allocation totals and redemption receipt |
+| `liquidation.note` | Project-specific interpretation and limits |
 
-The November 29 review covers Ranger, mtnCapital, ZKLSOL, Paystream and ACCRUE.
-Exact final-rate evidence remains unconfirmed for all five. Ranger's retained
-rounded display is **0.8223 USDC/RNGR**; Paystream's **0.02671374 USDC/PAYS** is
-an indicative proposal reference; ZKLSOL's **0.15 USDC/ZKFG** is an offer cap.
-The final-rate field remains null for these references and for mtnCapital and
-ACCRUE. Neither a liquidation vote, current token price, NAV, ICO price nor
-account pointer supplies an exact final payout.
+The reviewed mainnet snapshot at finalized slot **475454231** covers all five
+recorded liquidated projects:
 
-Evidence is pinned to the launch, token and quote identities. An unreviewed
-launch gets explicit missing coverage rather than another launch's evidence.
+| Project | Mechanism | Rate treatment |
+| --- | --- | --- |
+| Ranger | Per-wallet refund allocations | `per_wallet_allocation`; scalar final amount null. Keep the rounded 0.8223 USDC/RNGR public display separate from each wallet's entitlement |
+| Paystream | Fixed on-chain ratio | `fixed_onchain`: **0.026662 USDC/PAYS**, exact raw ratio 26662/1000000 with both mints at six decimals. Its 0.02671374 proposal reference is indicative and differs from the account configuration |
+| mtnCapital | Pro-rata vault/supply formula | `variable_pro_rata`; scalar final amount null. Dated one-MTN payout quote **0.604001 USDC** |
+| ZKLSOL | Fixed on-chain ratio | `fixed_onchain`: **0.15 USDC/ZKFG**, raw ratio 15/100. Retain the proposal cap separately |
+| ACCRUE | Pro-rata vault/supply formula; successful redemption receipt retained | `variable_pro_rata`; scalar final amount null. Dated one-ACCRUE payout quote **0.001012 USDC** |
+
+Only a verified fixed ratio supplies `finalRate.amount`. Pro-rata and per-wallet
+mechanisms are not missing zero recoveries: they have different payout rules.
+For pro-rata terms, `currentRate` records the quote for one whole base token,
+floored to the quote mint's decimals, and its raw numerator/denominator. Actual
+requests are rounded separately. Ranger refunds use each wallet's assigned
+base and quote amounts rather than one universal aggregate rate.
+
+`redemptionTerms.isLive=false`: these are reviewed, dated observations, not a
+runtime RPC feed or a current claim guarantee. A retained ACCRUE receipt confirms
+an actual USDC redemption; it does not certify legal dissolution or completion
+of every holder's claim. Account ownership/layout/PDA, mint identities/decimals
+and token vaults were checked before attaching the observations.
+
+Evidence is pinned to slug, launch, base mint and quote mint. Other launches get
+explicit unreviewed coverage instead of inheriting another token's terms. NAV,
+ICO price, spot price and decision-market TWAP never fill a redemption rate.
 Existing API-key permissions and pagination still apply.
 
 ## Amount units and investor scope
