@@ -150,6 +150,36 @@ curl -H "x-api-key: YOUR_KEY" \
 | `icoInvestors` | Number of wallets that participated in the ICO |
 
 
+## Liquidation and redemption evidence
+
+The paired API update adds `liquidation` to graveyard rows. Publish this contract
+only after [API #386](https://github.com/01ResolvedOfficial/01resolved-api/pull/386)
+is released; the existing production response does not yet include it.
+
+| Field | Meaning |
+| --- | --- |
+| `liquidation.status` / `statusBasis` | `recorded_liquidated` or `recorded_shutdown`, from the 01Resolved launch record; not independent execution or legal-dissolution confirmation |
+| `liquidation.dateEnded` | Recorded project end date, distinct from ICO close or redemption opening |
+| `liquidation.executionStatus` | `unconfirmed` until independent execution evidence has been reviewed |
+| `liquidation.finalRate` | `status`, nullable decimal-string `amount`, `quoteMint`, `perBaseToken`, source and missing-evidence reason. Missing is not zero |
+| `liquidation.referenceRates[]` | Decimal-string quote-token amount per one whole base token, source URL and kind: `reported_final_rounded`, `proposal_reference` or `offer_cap` |
+| `liquidation.evidenceCoverage` | `reviewed_sources_final_rate_unconfirmed` or `unreviewed` |
+| `liquidation.evidenceReviewedAt` / `sourceUrls` | Dated source review and links; this is a reviewed register, not a live upstream feed |
+| `liquidation.redemptionAccount` | Nullable observed `liquidation`/`migration` account pointer, source and observation time. A migration does not confirm a USDC payout |
+| `liquidation.note` | Project-specific evidence limitation |
+
+The November 29 review covers Ranger, mtnCapital, ZKLSOL, Paystream and ACCRUE.
+Exact final-rate evidence remains unconfirmed for all five. Ranger's retained
+rounded display is **0.8223 USDC/RNGR**; Paystream's **0.02671374 USDC/PAYS** is
+an indicative proposal reference; ZKLSOL's **0.15 USDC/ZKFG** is an offer cap.
+The final-rate field remains null for these references and for mtnCapital and
+ACCRUE. Neither a liquidation vote, current token price, NAV, ICO price nor
+account pointer supplies an exact final payout.
+
+Evidence is pinned to the launch, token and quote identities. An unreviewed
+launch gets explicit missing coverage rather than another launch's evidence.
+Existing API-key permissions and pagination still apply.
+
 ## Amount units and investor scope
 
 Legacy fields use different units across launch endpoints:
