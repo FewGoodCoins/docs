@@ -6,11 +6,36 @@ icon: "rocket"
 
 These endpoints match the **Ownership Coin ICOs** and **Ownership Coins by Funding** views on 01Resolved: launches that are live or just finished, completed raises, and the graveyard of projects that were liquidated or wound down. No parameters are required unless noted. For one project's ICO in detail, including every contributing wallet, see [Project > Overview > ICO](/api-reference/project/ico).
 
+## Raise amounts
+
+Use **`raiseAmounts.accepted` for funds accepted** and
+**`raiseAmounts.committed` for commitments before refunds**. Every launch list
+below returns the same `raiseAmounts` shape, using already scaled decimal
+strings in the quote token. Do not divide these values by decimals again.
+
+| Field | Meaning |
+| --- | --- |
+| `raiseAmounts.quoteMint` | Mint identifying the quote asset; an amount is not automatically USD |
+| `raiseAmounts.quoteDecimals` | Quote asset's decimal count, or null when unknown |
+| `raiseAmounts.minimum` | Minimum raise target in quote-token units |
+| `raiseAmounts.committed` | Total committed in quote-token units, including oversubscription |
+| `raiseAmounts.accepted` | Final amount accepted in quote-token units, or null when unrecorded |
+
+For Solomon, these values are `"2000000"` minimum, `"102932673.07806"`
+committed and `"8000000"` accepted, all in USDC. Keep these exact strings as
+decimals when calculating totals. A null means the value cannot be established
+from the available source; it is not zero.
+
+Older amount fields remain in each response for existing integrations and use
+different units between endpoints. Their [legacy units](#legacy-amount-units)
+are listed below. [Reading Amounts & Counts](/essentials/reading-api-data)
+explains how to choose amounts, contributor scope, and coverage together.
+
 ---
 
 ## GET /v1/global-dashboard/recent-launches
 
-Returns launch records with raise and token details. By default, states are `Initialized`, `Live`, `Finished`, and `Refunding`; completed launches are omitted. Use `state=Complete` to include completed launches such as Umbra, or send comma-separated states.
+Returns launch records with raise and token details. By default, states are `Initialized`, `Live`, `Finished`, and `Refunding`; completed launches are omitted. Use `state=Complete` to include completed launches such as Umbra, or send comma-separated states. A zero `unixTimestampStarted` means no start time is recorded; an initialized raise may be unscheduled.
 
 **Parameters:** `limit`, `page`, `search`, `state`
 
@@ -35,6 +60,13 @@ curl -H "x-api-key: YOUR_KEY" \
       "minimumRaiseAmount": "28000000000",
       "committedAmount": "70562000000",
       "fundsAccepted": null,
+      "raiseAmounts": {
+        "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "quoteDecimals": 6,
+        "minimum": "28000",
+        "committed": "70562",
+        "accepted": null
+      },
       "unixTimestampStarted": "1780437612",
       "secondsForLaunch": "604800",
       "isFeatured": false,
@@ -52,42 +84,57 @@ curl -H "x-api-key: YOUR_KEY" \
 |-------|-------------|
 | `launchAddr` | Onchain address of the ICO launch program |
 | `state` | Launch state: `Live`, `Complete`, etc. |
-| `minimumRaiseAmount` | Minimum raise target in raw USDC units. Divide by `10^6` for USDC value |
-| `committedAmount` | Total USDC committed by contributors. Divide by `10^6` |
-| `fundsAccepted` | Accepted amount in raw quote-token units; divide by `10^tokenDecimals`. Null if not recorded |
+| `raiseAmounts` | Preferred amount object: minimum, committed and accepted in readable quote-token units |
+| `minimumRaiseAmount` | Legacy minimum raise target in raw quote-token units |
+| `committedAmount` | Legacy total commitment in raw quote-token units |
+| `fundsAccepted` | Legacy accepted amount in raw quote-token units; null if not recorded |
 | `secondsForLaunch` | Duration of the ICO raise window in seconds (604800 = 7 days) |
 | `isPermissionLess` | Launch review classification: `true` identifies a launch marked unvetted by MetaDAO |
 | `icoReturn` | Percentage change from ICO price; `100` means a gain of 100% |
+
+### Prepared update: confirmed test launches
+
+<Note>
+  This change is prepared in the paired API clarity follow-up and awaits release.
+  The currently released recent-launches list can still include test records.
+</Note>
+
+The follow-up excludes confirmed test-launch records from the default list.
+An optional boolean `includeTest=true` includes those records for integrations
+that need them. Other launch state and search filters continue to apply.
+
 ---
 
 ## GET /v1/global-dashboard/completed-launches/info
 
 Returns all completed ICOs with token holder counts and final raise details.
 
-**Parameters:** `limit`, `page`
+**Parameters:** `limit`, `page`, `search`
 
 ```bash
 curl -H "x-api-key: YOUR_KEY" \
-  "https://api.01resolved.com/v1/global-dashboard/completed-launches/info?limit=10"
+  "https://api.01resolved.com/v1/global-dashboard/completed-launches/info?search=Solomon&limit=10"
 ```
 
 <Accordion title="Example Response">
 ```json
 {
-  "meta": { "totalItems": 12 },
+  "meta": { "totalItems": 1 },
   "data": [
     {
-      "launchAddr": "11111111111111111111111111111111",
-      "baseMint": "METAwkXcqyXKy1AtsSgJ8JiUHwGCafnZL38n3vYmeta",
-      "title": "MetaDAO",
-      "state": "Complete",
-      "minimumRaiseAmount": "2200000000000",
-      "committedAmount": "8054207616000",
-      "fundsAccepted": "8054207616000",
-      "tokenSymbol": "META",
-      "tokenUsdPrice": "3.0282",
-      "holdersCount": "5184",
-      "isFeatured": true
+      "title": "Solomon",
+      "organizationSlug": "solomon",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "tokenDecimals": 6,
+      "fundsAccepted": "8000000000000",
+      "fundRaised": "102932673.07806",
+      "raiseAmounts": {
+        "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "quoteDecimals": 6,
+        "minimum": "2000000",
+        "committed": "102932673.07806",
+        "accepted": "8000000"
+      }
     }
   ]
 }
@@ -97,10 +144,11 @@ curl -H "x-api-key: YOUR_KEY" \
 | Field | Description |
 |-------|-------------|
 | `holdersCount` | Number of wallets currently holding this token |
-| `fundsAccepted` | Final USDC accepted at close of ICO. Divide by `10^6` |
+| `raiseAmounts` | Preferred amount object; Solomon's `accepted: "8000000"` means 8,000,000 USDC |
+| `fundsAccepted` | Legacy accepted amount in raw quote-token units; divide by `10^tokenDecimals` |
 | `isFeatured` | Whether this project is featured on the 01Resolved platform |
-| `fundRaised` | Total committed amount in quote-token units, including oversubscription. This is not accepted funds |
-| `icoInvestors` | Distinct indexed funders of this launch address; null when no funding records were indexed |
+| `fundRaised` | Legacy total commitments in quote-token units, including oversubscription; use `raiseAmounts.accepted` for accepted proceeds |
+| `icoInvestors` | Distinct indexed funders of this launch address; null when no funding records were indexed. This is a wallet count for one launch, not a project-wide or accepted-investor count |
 ---
 
 ## GET /v1/global-dashboard/graveyard-launches
@@ -129,6 +177,13 @@ curl -H "x-api-key: YOUR_KEY" \
       "minimumRaiseAmount": "6000000000000",
       "committedAmount": "86398012123099",
       "fundsAccepted": "8000000",
+      "raiseAmounts": {
+        "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "quoteDecimals": 6,
+        "minimum": "6000000",
+        "committed": "86398012.123099",
+        "accepted": "8000000"
+      },
       "fundRaised": "86398012.12",
       "targetRaise": "6000000",
       "icoPrice": "0.8",
@@ -145,6 +200,7 @@ curl -H "x-api-key: YOUR_KEY" \
 | `reasonStatus` | Why the project ended (e.g. `liquidated`) |
 | `dateEnded` | Date the project was wound down; this is not the ICO close date |
 | `unixTimestampClosed` | Recorded ICO close time, or start plus duration when no close time is recorded (Unix seconds) |
+| `raiseAmounts` | Same preferred quote-token amount object as recent and completed launches |
 | `fundRaised` | Total committed amount in quote-token units, including oversubscription |
 | `targetRaise` | The project's stated raise target in USDC |
 | `icoInvestors` | Number of wallets that participated in the ICO |
@@ -152,9 +208,9 @@ curl -H "x-api-key: YOUR_KEY" \
 
 ## Liquidation and redemption evidence
 
-The paired API update adds `liquidation` to graveyard rows. Publish this contract
-only after [API #386](https://github.com/01ResolvedOfficial/01resolved-api/pull/386)
-is released; the existing production response does not yet include it.
+Read `liquidation` on each graveyard row for recorded end status and reviewed
+redemption terms. This information is available on this existing endpoint;
+a separate redemption or liquidation request is not needed.
 
 | Field | Meaning |
 | --- | --- |
@@ -198,9 +254,10 @@ explicit unreviewed coverage instead of inheriting another token's terms. NAV,
 ICO price, spot price and decision-market TWAP never fill a redemption rate.
 Existing API-key permissions and pagination still apply.
 
-## Amount units and investor scope
+## Legacy amount units
 
-Legacy fields use different units across launch endpoints:
+The fields below retain their original units for existing integrations. Use
+`raiseAmounts` above for a consistent amount object across launch endpoints.
 
 | Field | Recent and completed launches | Graveyard launches |
 |-------|-------------------------------|--------------------|
@@ -210,8 +267,10 @@ Legacy fields use different units across launch endpoints:
 
 For USDC, raw units have six decimals. Read the quote token's decimals instead of assuming every token has six. Commitments can exceed the final accepted raise; do not use `fundRaised` as accepted proceeds.
 
+## Investor scope and launch classification
+
 `icoInvestors` counts a particular launch address. The ICO contributor summary counts distinct wallets across all launch versions for the project slug, so these counts can differ. A missing historical funding index cannot establish that a sale had no investors.
 
 A zero `unixTimestampStarted` means no start time is recorded; it is not a January 1970 launch date. For an `Initialized` launch this can mean a start has not been scheduled.
 
-`isPermissionLess` comes from the launch source classification. For the MetaDAO organization source, curated launches are marked `false` and other launches `true`; accelerated launches use their source flag when supplied. Launches from the same month can have different classifications.
+`isPermissionLess` comes from the launch source classification. For the MetaDAO organization source, curated launches are marked `false` and other launches `true`; accelerated launches use their source flag when supplied. This flag does not describe an investor whitelist. Launches from the same month can have different classifications: Loyal is unvetted, while Umbra and Avici are curated.

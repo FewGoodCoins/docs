@@ -1,0 +1,130 @@
+---
+title: "Reading Amounts & Counts"
+description: "Choose accepted or committed funds, compare counts with the same scope, and distinguish missing data from zero."
+icon: "ruler"
+---
+
+Start with the fields below when building a dashboard, report, or alert. Amounts,
+wallet counts, and date ranges have different meanings; the field name and its
+coverage determine what the number can support.
+
+## Choose the measure you need
+
+| You want to show | Use | Read it as |
+| --- | --- | --- |
+| Funds accepted by a launch | `raiseAmounts.accepted` on recent, completed, or graveyard launches | Exact decimal string in quote-token units |
+| Total commitments before refunds | `raiseAmounts.committed` | Can exceed accepted proceeds on an oversubscribed raise |
+| Minimum raise target | `raiseAmounts.minimum` | The minimum target, separate from commitments and accepted proceeds |
+| Contributors to one launch | Completed launch `icoInvestors` | Distinct indexed wallets for that `launchAddr` |
+| Contributors across a project's launches | ICO summary `contributionCoverage.contributorCount` | Distinct indexed wallets across the project's launch versions; check coverage |
+| Unique wallets across ownership coins | `/v1/global-dashboard/overview/participants` | Distinct indexed addresses within the returned scope; wallets are not people |
+| Holder counts over time | `/v1/project-overview/holder-count-history?slug=` | Recorded observations going forward; empty history is unknown |
+| Liquidation or redemption terms | Graveyard launch `liquidation` | Fixed, proportional, or wallet-specific terms, with dated evidence |
+
+See [Launches](/api-reference/ownership-coin-market/launches),
+[ICO contributors](/api-reference/project/ico),
+[participants](/api-reference/ownership-coin-market/index),
+and [holder history](/api-reference/project/holders)
+for the response contracts.
+
+## Amounts are already readable in `raiseAmounts`
+
+Use `raiseAmounts` consistently across the three launch lists. Do not divide its
+amounts by the token's decimals again. `quoteMint` identifies the asset; this is a
+quote-token amount, not an automatic conversion to USD.
+
+For example, Solomon's completed launch returns this amount object:
+
+```json
+{
+  "raiseAmounts": {
+    "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "quoteDecimals": 6,
+    "minimum": "2000000",
+    "committed": "102932673.07806",
+    "accepted": "8000000"
+  }
+}
+```
+
+That is **8,000,000 USDC accepted** from **102,932,673.07806 USDC committed**,
+with a **2,000,000 USDC minimum target**. The legacy completed-launch
+`fundsAccepted` value for the same raise is `"8000000000000"` in raw units.
+The legacy `fundRaised` field means committed funds. Both remain for existing
+integrations; `raiseAmounts` provides a consistent choice for new work.
+
+Keep decimal strings as decimals when calculating totals. A null amount means the
+source value or decimals are unavailable; it does not mean zero was accepted.
+
+## Count the same scope
+
+A wallet may appear in several launches and several projects. Choose the scope
+before comparing or adding counts:
+
+- A completed-launch `icoInvestors` count covers one launch address.
+- A project's contributor summary covers all its launch versions.
+- The participants endpoint deduplicates addresses across its returned project
+  scope. Adding individual project counts would count shared wallets repeatedly.
+
+For Areal, a per-launch count of 1 and a project-wide count of 10 describe
+different sets of records. Neither count establishes the number of people or the
+number of wallets that received an accepted allocation after refunds.
+
+## Show missing data as unknown
+
+Check `contributionCoverage.status` and the participants endpoint's `coverage`
+alongside their numbers. `unavailable` means required records are missing;
+`partial` means some records are present. `completeness: "not_verified"` means
+the available index has not established full historical coverage.
+
+For example, MetaDAO has a reported 75,000 USDC accepted sale and unavailable
+historical contribution records. Its canonical `contributionCoverage` counts are
+null. The retained legacy zero does not support a claim of zero investors.
+
+Holder history records successful refresh observations. An empty requested window
+means no observations were recorded; a recorded `holderCount: 0` is an observed
+zero. The first observation above a threshold does not establish the exact time
+the threshold was crossed.
+
+## Match revenue periods before comparing totals
+
+`/v1/dao/total-revenue` covers all available history. `/v1/dao/revenues` defaults
+to the past year. To compare them, request a series whose explicit dates cover
+all recorded history and use the same `slug` and `entityType` on both requests.
+For a selected-period chart, compare the sum with that period's figures rather
+than an all-history headline.
+
+MetaDAO's previously reported 53,786.83 USD difference came from older revenue
+outside the default series window. The all-history series reconciled to the
+all-history total when the same scope was requested. See
+[Revenue & Expenses](/api-reference/project/revenue-expenses) for the requests.
+
+## Read lifecycle fields literally
+
+The recent-launches list defaults to `Initialized`, `Live`, `Finished`, and
+`Refunding`. Request `state=Complete` for completed launches such as Umbra.
+A zero or missing start timestamp is unknown; an initialized launch may be
+unscheduled.
+
+`isPermissionLess` is MetaDAO's curated/unvetted launch classification. It does
+not describe an investor whitelist or promise that all launches from the same
+period have the same classification.
+
+Decision-market `initiated` means the indexed proposal has not activated. An old
+expected end date does not establish that trading began or that an outcome was
+resolved. A prepared API follow-up adds a readable `marketLifecycle` object so
+this distinction can be displayed directly; its release-dependent contract is
+marked in [Decision Markets](/api-reference/decision-markets/index).
+
+## Discover the current routes
+
+Fetch the public schema with your normal API key at the full versioned path:
+
+```bash
+curl -H "x-api-key: YOUR_API_KEY" \
+  "https://api.01resolved.com/v1/openapi.json"
+```
+
+The schema is raw OpenAPI JSON. The interactive documentation uses a separate
+login. API key entitlements and history limits continue to apply to the routes
+listed in the schema.

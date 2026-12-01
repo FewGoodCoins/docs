@@ -135,9 +135,37 @@ curl -H "x-api-key: YOUR_KEY" \
 
 An `initiated` proposal has not moved to the live market state in the index. A recorded `endDate` can pass while that status remains unchanged; the clock alone does not establish activation or an outcome. Use the indexed lifecycle state when selecting live or resolved markets. The query filter for live markets is spelled `status=lived`, while those rows return `status: "live"`.
 
+### Prepared update: readable market lifecycle
+
+<Note>
+  The `marketLifecycle` object below is prepared for both decision-market list
+  routes in the paired API clarity follow-up and awaits release. The currently
+  released responses retain the `status` fields documented above and below.
+</Note>
+
+The follow-up adds `marketLifecycle` alongside the existing status and outcome.
+It separates the indexed activation state from the scheduled end date:
+
+| Field | Meaning |
+| --- | --- |
+| `recordedState` | Original indexed state; retained without changing an outcome |
+| `phase` | `not_launched`, `launched`, `resolved`, or `unknown` |
+| `label` | Readable lifecycle explanation suitable for display |
+| `scheduledEndPassed` | Whether the recorded scheduled end has passed at evaluation time; null when the end is unknown |
+| `evaluatedAt` | Time used for that end-date comparison |
+
+An indexed `active` proposal maps to `not_launched`. If its scheduled end has
+passed, the label is **Not launched; scheduled end passed**. An indexed `pending`
+proposal maps to `launched`; an elapsed scheduled end does not by itself confirm
+that trading is still open or that the proposal has resolved. Recorded outcomes
+remain unchanged.
+
 ## GET /v1/global-dashboard/projects/decision-markets
 
 Returns currently **initiated and live** decision markets across all projects, with TWAP and staking status.
+
+The prepared [`marketLifecycle` update](#prepared-update-readable-market-lifecycle)
+above also applies to this route after the paired API follow-up is released.
 
 **Parameters:** `limit`, `page`
 

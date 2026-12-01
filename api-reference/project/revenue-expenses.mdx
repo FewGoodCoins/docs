@@ -14,12 +14,12 @@ Returns revenue broken down by source and period. The default interval is `month
 
 **Parameters:** `slug` (required), `entityType` (optional), `interval` (`day`, `week`, `month`, `quarter`, or `year`), `startDate`, `endDate`.
 
-`/total-revenue` covers all available history. To reconcile a series to that total, pass an explicit `startDate` before the first revenue observation and an `endDate` covering all recorded revenue, with the same `entityType`. Summing the default past-year series does not produce the all-history total.
+`/total-revenue` covers all available history. To reconcile a series to that total, pass an explicit `startDate` before the first revenue observation and an `endDate` covering all recorded revenue, with the same `slug` and `entityType`. For a selected-period chart, label that period and compare its sum with the same period. The default past-year series and all-history headline cover different periods.
 
 ```bash
 # Full-history comparison; choose dates that cover the project's recorded history.
 curl -H "x-api-key: YOUR_KEY" \
-  "https://api.01resolved.com/v1/dao/revenues?slug=metadao&interval=month&startDate=2020-01-01&endDate=2026-11-28"
+  "https://api.01resolved.com/v1/dao/revenues?slug=metadao&interval=month&startDate=2020-01-01&endDate=2026-12-01"
 ```
 
 ```bash
@@ -54,9 +54,11 @@ curl -H "x-api-key: YOUR_KEY" \
 
 ## GET /v1/dao/total-revenue
 
-Returns cumulative total revenue in USD.
+Returns cumulative total revenue in USD over all recorded history. This route
+does not accept a selected date range; request the revenue series to calculate a
+total for a chosen period.
 
-**Parameters:** `slug` (required)
+**Parameters:** `slug` (required), `entityType` (optional: `DAO` or `OpCo`)
 
 ```bash
 curl -H "x-api-key: YOUR_KEY" \

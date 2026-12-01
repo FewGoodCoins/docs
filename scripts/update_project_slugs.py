@@ -90,14 +90,14 @@ icon: "list"
 Use these values in the `slug` query parameter, or the `{{slug}}` path parameter.
 
 <Note>
-  This page updates automatically from the API, so new listings appear here without a docs release.
+  This is a saved listing generated from the API. For current live and upcoming raises, read `/v1/global-dashboard/recent-launches?state=Live,Initialized`. For current ownership coins, read `/v1/global-dashboard/projects-launch`.
 </Note>
 
 ---
 
 ## Ownership Coins
 
-Projects that launched an ownership coin through MetaDAO, Futardio, or Backable. Full coverage: overview, financials, and decision markets.
+Projects that launched an ownership coin through MetaDAO, Futardio, or Backable. Overview, financials, and decision-market routes are available; a listing does not establish that every historical source record is present. Check the response's coverage and missing values.
 
 {table(["Project", "Slug", "Token"], coin_rows)}
 

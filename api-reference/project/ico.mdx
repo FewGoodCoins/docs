@@ -47,6 +47,11 @@ Returns aggregate ICO contributor statistics. Contributor aggregates span all
 launch versions of the project; the raise configuration comes from its latest
 launch. They can differ from the investor count of one completed launch.
 
+Use `contributionCoverage.contributorCount` together with its `status` when
+showing a contributor count. `unavailable` is unknown, even when a legacy count
+field returns zero. These counts describe contributing wallets, not people or
+accepted allocations after refunds.
+
 **Parameters:** `slug` (required)
 
 ```bash
@@ -58,12 +63,20 @@ curl -H "x-api-key: YOUR_KEY" \
 ```json
 {
   "data": {
+    "contributionCoverage": {
+      "scope": "project_all_launches",
+      "status": "indexed",
+      "completeness": "not_verified",
+      "contributorCount": 6604,
+      "transactionCount": 8844,
+      "contributedQuote": "102932673.07806"
+    },
     "totalContributors": 6604,
     "totalTransactions": 8844,
-    "totalQuoteAmount": "102932673.08",
-    "averageContribution": "11638.70",
-    "medianContribution": "544",
-    "committedAmount": "102932673.08",
+    "totalQuoteAmount": "102932673.07806",
+    "averageContribution": "15586.41324622350090854028",
+    "medianContribution": "900",
+    "committedAmount": "102932673.07806",
     "minimumRaiseAmount": "2000000",
     "fundsAccepted": "8000000"
   }
@@ -75,11 +88,16 @@ curl -H "x-api-key: YOUR_KEY" \
 |-------|-------------|
 | `totalContributors` | Unique wallets that contributed |
 | `totalTransactions` | Total contribution transactions |
-| `totalQuoteAmount` | Total USDC committed by all contributors |
-| `averageContribution` | Average contribution per wallet in USDC |
-| `medianContribution` | Median contribution per wallet in USDC |
-| `minimumRaiseAmount` | Minimum raise threshold in USDC |
-| `fundsAccepted` | Total funds accepted (may be less than committed if oversubscribed) |
+| `totalQuoteAmount` | Total indexed contributions in quote-token units across the project's launches |
+| `averageContribution` | Average indexed contribution per wallet in quote-token units |
+| `medianContribution` | Median indexed contribution per wallet in quote-token units |
+| `minimumRaiseAmount` | Latest launch's minimum raise threshold in quote-token units |
+| `committedAmount` | Latest launch's total commitments in quote-token units |
+| `fundsAccepted` | Latest launch's funds accepted in quote-token units; may be less than committed |
+
+These amount fields are already scaled. The quote asset in the Solomon example
+is USDC. Contributor totals span all launch versions, while the three raise
+configuration values describe the latest launch.
 
 The additive `contributionCoverage` object distinguishes absent records from
 observed zero. Prefer it when checking data availability:

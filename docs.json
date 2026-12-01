@@ -47,7 +47,8 @@
           {
             "group": "Core Concepts",
             "pages": [
-              "essentials/core-concepts"
+                "essentials/core-concepts",
+                "essentials/reading-api-data"
             ]
           }
         ]

@@ -12,6 +12,18 @@ https://api.01resolved.com
 
 All endpoints are prefixed with `/v1/`.
 
+Example responses are excerpts showing field shape and recorded values. Request
+the endpoint for current amounts, counts, and state.
+
+## Choose amounts and counts
+
+Use launch `raiseAmounts.accepted` for accepted proceeds and
+`raiseAmounts.committed` for commitments before refunds. These exact decimal
+strings are already scaled to the quote token. Check count scope and coverage
+before comparing investor or holder figures; missing records are unknown.
+Start with [Reading Amounts & Counts](/essentials/reading-api-data) for the field
+selection table, a Solomon amount example, and revenue date-range guidance.
+
 ## Authentication
 
 Include your API key in the `x-api-key` header on every request.
@@ -79,3 +91,6 @@ The most useful endpoints for common use cases:
 | A wallet's ownership coin holdings | `GET /v1/trading-activity/special-wallet/holdings?walletPublicKey=` |
 | All trades for one project ever | `GET /v1/trading-activity/{slug}/trading-activities` |
 | Liquidated / wound-down projects | `GET /v1/global-dashboard/graveyard-launches` |
+| Recorded holder counts over time | `GET /v1/project-overview/holder-count-history?slug=` |
+| Unique indexed holder and contributor wallets across projects | `GET /v1/global-dashboard/overview/participants` |
+| Public route schema | `GET /v1/openapi.json` |
