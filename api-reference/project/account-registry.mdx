@@ -41,7 +41,7 @@ curl -H "x-api-key: YOUR_KEY" \
 | Field | Description |
 |-------|-------------|
 | `name` | Labeled wallet name (e.g. `Vault`, `FutarchyAMM`, `DAO Main`) |
-| `custodyType` | How the wallet is controlled (e.g. `Multi-sig`, `Program`) |
+| `custodyType` | Legacy balance-tracking setting. Read published Custody/Control labels separately; this field does not identify who holds a signing key |
 | `isActive` | Whether this wallet is currently active |
 | `entityType` | Classification of the wallet (e.g. `DAO`) |
 | `trackingMode` | Level of tracking applied (`full` or `partial`) |
@@ -150,20 +150,64 @@ curl -H "x-api-key: YOUR_KEY" \
 |-------|-------------|
 | `id` | Numeric account ID. Used in `/v1/account/{id}` and the balance endpoints |
 | `name` | Labeled wallet name (e.g. `Vault`, `FutarchyAMM`, `DAO Main`) |
-| `custodyType` | How the wallet is controlled. See the custody types table below |
+| `custodyType` | Legacy balance-tracking setting. See the distinction below |
 | `deactivatedTime` | When the account was retired, or `null` if still active |
 | `trackingMode` | `full` (movements and balances) or `balance_only` (balances only) |
 | `venue` | Exchange or platform holding the account, for off-chain accounts |
 
-**Custody types.** The `custodyType` field takes one of five values, also available from `GET /v1/account/custody-types`:
+### Balance tracking and display labels
 
-| Value | Meaning |
-|-------|---------|
-| `Self-custody` | Single-signer wallet controlled directly |
-| `Multi-sig` | Requires multiple signers to move funds |
-| `Program` | Controlled by an onchain program, not a keypair |
-| `Third-party custody` | Held by an external custodian |
-| `Offchain` | Not held onchain (e.g. a bank or exchange account) |
+`custodyType` is an older balance-tracking setting used by the account service.
+Its values are also returned by `GET /v1/account/custody-types`. They select how
+balances are recorded; they are not the current Custody and Control vocabulary.
+In particular, `Self-custody` does not prove Single sig, and `Offchain` can be
+used to record a manual NFT valuation even when the NFTs are held onchain.
+
+| Legacy value | Interpretation |
+| --- | --- |
+| `Self-custody` | Onchain balance tracking; signing mechanism needs separate evidence |
+| `Multi-sig` | Onchain tracking setting; use the supported display label for the signing mechanism |
+| `Program` | Onchain/program tracking setting; control still needs separate evidence |
+| `Third-party custody` | Recorded-value balance route; a controller identity is not established by the enum alone |
+| `Offchain` | Recorded/manual-value balance route; does not establish where the underlying asset is held |
+
+The display dimensions answer different questions:
+
+| Dimension | Question | Display values |
+| --- | --- | --- |
+| Custody | What authorizes movement? | Program, Multi-sig, Single sig, Unknown |
+| Control | Who can authorize it? | DAO, Team, Third party, Mixed, Unknown |
+
+Single sig identifies one signing key, not a person or organization. Mixed
+Control means the team plus another supported controller group. An account's
+name, entity attribution, tracking setting or asset type does not establish who
+holds its keys. Missing controller evidence stays Unknown.
+---
+
+## GET /v1/account-labels/{slug}
+
+Returns the project's published display-label assertions and their effective
+intervals. Use these labels alongside the registry's account and balance data.
+Statements, evidence and internal assertion IDs stay in authenticated review
+storage; the public route exposes the display fields.
+
+**Parameters:** `slug` in the path; optional `at` ISO timestamp. Omit `at` to
+retrieve the timeline and resolve labels at each account's relevant date.
+
+```bash
+curl -H "x-api-key: YOUR_KEY" \
+  "https://api.01resolved.com/v1/account-labels/rip-cars"
+```
+
+Each assertion has `subject`, `dimension`, `value`, `basis`, optional
+`controllerRoles`, `effectiveFrom` and nullable `effectiveTo`. Wallet subjects
+match the exact chain and address. A subject with `kind: "offchain"` identifies
+an address-less registry record; it is not an Offchain custody classification.
+
+A missing assertion or an unconfirmed controller does not establish DAO, Team
+or Third-party control. Read the effective interval and check the displayed
+Unknown state rather than deriving a controller from the account name.
+
 ---
 
 ## GET /v1/account/active
@@ -227,6 +271,49 @@ curl -H "x-api-key: YOUR_KEY" \
 <Note>
   `totalValue` excludes the project's own token. A project cannot count treasury-held supply of its own token as backing, so NAV uses this figure rather than the sum of all holdings.
 </Note>
+---
+
+### Prepared update: one wallet, multiple balance sources
+
+<Note>
+  The wallet view below is prepared in the paired Account Registry API/UI
+  follow-up and awaits release. Existing record-level reads remain available.
+</Note>
+
+Request `view=wallets` on the active-account route to group reviewed balance
+components of the same verified wallet. Omitting `view`, or requesting
+`view=records`, retains the original record-level response.
+
+```bash
+curl -H "x-api-key: YOUR_KEY" \
+  "https://api.01resolved.com/v1/account/active?slug=rip-cars&view=wallets"
+```
+
+For Rip Cars, the NFT valuation and the same wallet's automatically tracked
+crypto appear as one **NFT Inventory Vault**. Its breakdown keeps the original
+USDC, SOL and other token rows, then describes NFT inventory as an aggregate USD
+valuation. Whole-project totals count both financial sources once; grouping does
+not delete or republish either source record.
+
+| Field | Meaning |
+| --- | --- |
+| `accounts[].registryComposition.kind` | `wallet` for a reviewed combined wallet |
+| `registryComposition.sourceAccountIds` | Original balance-source IDs retained for compatibility |
+| `registryComposition.custodyMechanism` | Independently reviewed signing mechanism; the NFT wallet is `single-signer` |
+| `registryComposition.components[].kind` | `wallet_tokens` for the original crypto balances, or `nft_inventory` for the NFT valuation |
+| `components[].valueUsd` | Exact non-native-token component value in USD |
+| NFT component `quantity` | Null when only an aggregate USD valuation is recorded; never derive NFT count from the value |
+| NFT component `editBalanceAccountId` | Existing authorized manual-source edit target, or null when the source composition is unsupported |
+
+Grouping happens before search, value ordering, counts and pagination. A missing
+or changed source identity keeps its original records separate.
+
+The NFT edit action changes only its USD valuation; crypto balances remain
+automatic. It is available only to an authorized account editor and only for a
+supported single-USD valuation source. The configured inventory feed continues
+its existing refresh behavior and can replace an edited value on a later run.
+A combined row's Custody mechanism does not supply its Control identity.
+
 ---
 
 ## GET /v1/account/grouped
