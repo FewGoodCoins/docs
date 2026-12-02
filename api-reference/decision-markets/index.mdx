@@ -151,14 +151,18 @@ It separates the indexed activation state from the scheduled end date:
 | `recordedState` | Original indexed state; retained without changing an outcome |
 | `phase` | `not_launched`, `launched`, `resolved`, or `unknown` |
 | `label` | Readable lifecycle explanation suitable for display |
-| `scheduledEndPassed` | Whether the recorded scheduled end has passed at evaluation time; null when the end is unknown |
+| `scheduledEndPassed` | Whether a known scheduled end has passed at evaluation time; null when the schedule is unknown |
 | `evaluatedAt` | Time used for that end-date comparison |
 
-An indexed `active` proposal maps to `not_launched`. If its scheduled end has
-passed, the label is **Not launched; scheduled end passed**. An indexed `pending`
-proposal maps to `launched`; an elapsed scheduled end does not by itself confirm
-that trading is still open or that the proposal has resolved. Recorded outcomes
-remain unchanged.
+An indexed `active` proposal maps to `not_launched`, with `scheduledEndPassed`
+set to null because the stored draft row does not establish a known schedule.
+For unscheduled v6 drafts, the legacy `endDate` may be derived from indexing time
+plus the configured duration. That fallback remains unchanged for compatibility;
+it does not prove that a launch or end was scheduled.
+
+An indexed `pending` proposal maps to `launched`; an elapsed known end does not
+by itself confirm that trading is still open or that the proposal has resolved.
+Recorded outcomes remain unchanged.
 
 ## GET /v1/global-dashboard/projects/decision-markets
 

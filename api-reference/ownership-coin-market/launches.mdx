@@ -37,6 +37,10 @@ explains how to choose amounts, contributor scope, and coverage together.
 
 Returns launch records with raise and token details. By default, states are `Initialized`, `Live`, `Finished`, and `Refunding`; completed launches are omitted. Use `state=Complete` to include completed launches such as Umbra, or send comma-separated states. A zero `unixTimestampStarted` means no start time is recorded; an initialized raise may be unscheduled.
 
+The filter also accepts `state=Closed`, selecting records whose current stored
+state is the ICO close-event state. This alone establishes neither `Complete`
+nor project liquidation.
+
 **Parameters:** `limit`, `page`, `search`, `state`
 
 ```bash
